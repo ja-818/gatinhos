@@ -2,7 +2,8 @@ import { worlds } from './worlds.js'
 import { archive } from './archive.js'
 import { names } from './names.js'
 import { camera } from './camera.js'
-import { paint } from './paint.js'
+import { paint, kittens } from './paint.js'
+import { navigatorMap } from './explore.js'
 import { ambience, meow, bell, unlock } from './audio.js'
 
 const $ = (s) => document.querySelector(s)
@@ -33,7 +34,13 @@ let world,
   bed = false,
   marked = -1,
   finish
-const cam = camera($('main'), scene, tap)
+state.seen ??= worlds.map(() => [])
+const nav = navigatorMap($('#mini'), (cells) => {
+  if (!ready) return
+  state.seen[state.page] = cells
+  save()
+})
+const cam = camera($('main'), scene, tap, nav.move)
 const mutedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 const soundIcon = () => {
   $('#sound').innerHTML =
@@ -43,6 +50,8 @@ function score() {
   $('#number').innerHTML = found.length + ' <span>/ 20</span>'
   $('#hint').disabled = !ready
   $('#album').disabled = !ready
+  $('#overview').disabled = !ready
+  $('#count').disabled = !ready
   $('#hint').lastChild.nodeValue = found.length === 20 ? 'Fim' : 'Dica'
 }
 function circle(cls, x, y, w) {
@@ -58,6 +67,9 @@ function mark(i) {
 }
 async function play(page) {
   clearTimeout(finish)
+  cam.stop()
+  clearHint()
+  document.querySelectorAll('.flight').forEach((img) => img.remove())
   box.close()
   ready = false
   state.page = page
@@ -77,7 +89,7 @@ async function play(page) {
   const image = new Image()
   image.src = 'art/' + (page + 1) + '.webp'
   try {
-    await image.decode()
+    await Promise.all([image, ...kittens].map((img) => img.decode()))
   } catch {
     if (state.page !== page) return
     open(
@@ -90,11 +102,58 @@ async function play(page) {
   if (state.page !== page) return
   paint(art, image, world.spots)
   found.forEach(mark)
-  cam.reset()
+  nav.load(image, world.spots, found, state.seen[page])
+  cam.reset(world.start)
   scene.style.opacity = '1'
   scene.animate([{ opacity: 0 }, { opacity: 1 }], mutedMotion ? 0 : 360)
   ready = true
   score()
+}
+function collect(index) {
+  if (mutedMotion) return
+  const [x, y, , pose, medium] = world.spots[index]
+  const rect = scene.getBoundingClientRect()
+  const bag = $('#bag')
+  const dest = bag.getBoundingClientRect()
+  const sx = rect.left + (rect.width * x) / 720,
+    sy = rect.top + (rect.height * y) / 1280
+  const dx = dest.left + dest.width / 2 - sx,
+    dy = dest.top + dest.height / 2 - sy
+  // A drawing in the landscape comes to life as it leaves its hiding place.
+  const kitten = kittens[medium === 'fur' ? pose : (state.page * 5 + index) % kittens.length].cloneNode()
+  kitten.className = 'flight'
+  kitten.alt = ''
+  kitten.style.left = sx + 'px'
+  kitten.style.top = sy + 'px'
+  document.body.append(kitten)
+  const arc = Math.min(72, innerWidth - 44 - sx)
+  const poseAt = (x, y, s, r, offset) => ({
+    transform: 'translate(' + x + 'px,' + y + 'px) scale(' + s + ') rotate(' + r + 'deg)',
+    offset,
+  })
+  kitten.animate(
+    [
+      { ...poseAt(0, 0, 0.24, 0, 0), opacity: 0.1 },
+      { ...poseAt(Math.max(36 - sx, arc * 0.16), -42, 1.06, -6, 0.26), opacity: 1 },
+      poseAt(arc * 0.36, -38, 1, 0, 0.42),
+      poseAt(dx * 0.3 + arc * 0.64, dy * 0.22 - 28, 0.88, 8, 0.63),
+      poseAt(dx * 0.72 + arc * 0.46, dy * 0.65 - 16, 0.64, 5, 0.83),
+      poseAt(dx, dy, 0.12, 0, 1),
+    ],
+    { duration: 1150, easing: 'ease-in-out' },
+  ).onfinish = () => {
+    if (!kitten.isConnected) return
+    kitten.remove()
+    bag.animate(
+      [
+        { transform: 'scale(1)' },
+        { transform: 'scale(1.18,.88)' },
+        { transform: 'scale(.96,1.10)' },
+        { transform: 'scale(1)' },
+      ],
+      320,
+    )
+  }
 }
 function tap(x, y, scale) {
   if (!ready) return false
@@ -114,6 +173,7 @@ function tap(x, y, scale) {
   save()
   score()
   if (state.sound) meow()
+  collect(index)
   const [u, v, w] = world.spots[index]
   mark(index)
   const bloom = circle('bloom', u, v, Math.max(w, 34 / scale))
@@ -138,22 +198,40 @@ function tap(x, y, scale) {
   return true
 }
 function clearHint() {
-  $('.halo')?.remove()
+  nav.point(null)
   marked = -1
 }
 $('#hint').onclick = () => {
   if (!ready) return
   if (found.length === 20) return report()
   const remaining = world.spots.map((_, i) => i).filter((i) => !found.includes(i))
-  const next = remaining[(remaining.indexOf(marked) + 1) % remaining.length]
-  clearHint()
+  const next =
+    marked < 0
+      ? (remaining.find((i) => nav.visible(world.spots[i])) ?? remaining[0])
+      : remaining[(remaining.indexOf(marked) + 1) % remaining.length]
+  cam.stop()
   marked = next
-  const [x, y, w] = world.spots[next]
-  cam.focus(x, y)
-  circle('halo', x, y, Math.max(w * 1.45, 61))
+  nav.point(world.spots[next])
   if (state.sound) {
     unlock()
     bell(660, 0, 1, 0.12)
+  }
+}
+$('#overview').onclick = () => {
+  open(
+    'Explorar',
+    '<canvas id="chart" width="540" height="960" aria-label="Mapa da paisagem"></canvas><p>As áreas claras mostram por onde você passou. Toque no mapa para ir até lá.</p><button id="fit" class="primary">Ver tudo</button>',
+  )
+  const chart = $('#chart')
+  nav.draw(chart, true)
+  chart.onclick = (e) => {
+    const rect = chart.getBoundingClientRect()
+    box.close()
+    cam.visit(((e.clientX - rect.left) * 720) / rect.width, ((e.clientY - rect.top) * 1280) / rect.height)
+  }
+  $('#fit').onclick = () => {
+    box.close()
+    cam.fit()
   }
 }
 function open(title, body) {
@@ -261,6 +339,19 @@ async function album(page = state.page, original = false) {
     return
   }
   if (collected(page) === 0) return
+  for (const b of grid.querySelectorAll('[data-id]')) {
+    const i = +b.dataset.id
+    b.onclick = async () => {
+      if (state.sound) meow()
+      box.close()
+      if (page !== state.page || !ready) await play(page)
+      if (page === state.page && ready) {
+        const [x, y] = world.spots[i]
+        clearHint()
+        cam.focus(x, y)
+      }
+    }
+  }
   let source = art
   if (page !== state.page || !ready) {
     const img = new Image()
@@ -270,16 +361,8 @@ async function album(page = state.page, original = false) {
     source = document.createElement('canvas')
     paint(source, img, worlds[page].spots)
   }
-  for (const b of grid.querySelectorAll('[data-id]')) {
-    const i = +b.dataset.id
-    portrait(b.querySelector('canvas'), i, page, source)
-    b.onclick = async () => {
-      if (state.sound) meow()
-      box.close()
-      if (page !== state.page || !ready) await play(page)
-      if (page === state.page && ready) cam.focus(...world.spots[i])
-    }
-  }
+  for (const b of grid.querySelectorAll('[data-id]'))
+    portrait(b.querySelector('canvas'), +b.dataset.id, page, source)
 }
 $('#album').onclick = () => album()
 
@@ -287,7 +370,7 @@ function report() {
   if (found.length < 20) {
     open(
       world.title,
-      `<p>Alguns gatos se escondem na luz. Outros, nas sombras e nos desenhos da paisagem.</p><p>Use dois dedos para ampliar e arraste para explorar. Toque em cada gato para guardá-lo no álbum.</p><button class="primary" id="resume">Continuar</button>`,
+      `<p>Há gatinhos de pelo e bigodes e outros feitos de luz, sombra e reflexos.</p><p>Arraste em qualquer direção. Use dois dedos para ampliar e toque no pequeno mapa para ver onde já passou.</p><p>Toque em cada gato para levá-lo à bolsa e guardar seu retrato no álbum.</p><button class="primary" id="resume">Continuar</button>`,
     )
     $('#resume').onclick = () => box.close()
     return
@@ -300,6 +383,7 @@ function report() {
   $('#next').onclick = $('#map').onclick
   $('#again').onclick = () => {
     found.length = 0
+    state.seen[state.page] = []
     play(state.page)
   }
 }

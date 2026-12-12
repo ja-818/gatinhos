@@ -15,9 +15,13 @@ worlds.forEach(({ title, spots: data }, i) => {
   test(title, () => {
     assert.ok(existsSync('site/art/' + (i + 1) + '.webp'))
     assert.equal(data.length, 20)
+    assert.equal(data.filter((spot) => spot[4] === 'fur').length, 8)
     assert.equal(names[i].length, 20)
     for (const [j, [x, y, w, pose, medium, color, opacity]] of data.entries()) {
       assert.match(color, /^#[0-9a-f]{6}$/)
+      if (medium === 'fur') {
+        assert.ok(Number.isInteger(pose) && existsSync('site/fur/' + pose + '.webp'))
+      } else assert.equal(typeof pose, 'string')
       assert.ok(w >= 14 && w <= 115)
       assert.ok(x >= w / 2 && x <= 720 - w / 2 && y >= w / 2 && y <= 1280 - w / 2)
       assert.ok(opacity >= 0.25 && opacity <= 1)

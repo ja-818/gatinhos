@@ -248,6 +248,86 @@ function trace(spot, seed) {
   c.putImageData(out, 0, 0)
   return canvas
 }
+export const kittens = Array.from({ length: 16 }, (_, i) => {
+  const img = new Image()
+  img.src = 'fur/' + i + '.webp'
+  return img
+})
+// Glaze the fur with local colour. Fade the base into soft surfaces or
+// cut fine channels for blades of grass in front of the kitten.
+function animal(ctx, [x, y, size, id, , pigment, opacity, angle = 0, flip, mask]) {
+  const source = kittens[id]
+  const fur = document.createElement('canvas')
+  fur.width = source.naturalWidth
+  fur.height = source.naturalHeight
+  const brush = fur.getContext('2d')
+  brush.drawImage(source, 0, 0)
+  brush.globalCompositeOperation = 'source-atop'
+  const light = brush.createLinearGradient(0, 0, 0, fur.height)
+  light.addColorStop(0, pigment + '21')
+  light.addColorStop(0.58, pigment + '37')
+  light.addColorStop(1, pigment + '78')
+  brush.fillStyle = light
+  brush.fillRect(0, 0, fur.width, fur.height)
+  if (mask === 'cloud' || mask === 'grass') {
+    brush.globalCompositeOperation = 'destination-out'
+    const fade = brush.createLinearGradient(0, fur.height * (mask === 'cloud' ? 0.45 : 0.68), 0, fur.height)
+    fade.addColorStop(0, '#0000')
+    fade.addColorStop(1, '#000')
+    brush.fillStyle = fade
+    brush.fillRect(0, 0, fur.width, fur.height)
+    if (mask === 'grass') {
+      brush.fillStyle = '#000c'
+      for (let i = 0; i < 21; i++) {
+        const t = (fur.width * i) / 20
+        brush.beginPath()
+        brush.moveTo(t, fur.height)
+        brush.lineTo(t + 24 * Math.cos(i * 12), fur.height * (0.65 + 0.11 * Math.sin(i * 2)))
+        brush.lineTo(t + 10, fur.height)
+        brush.fill()
+      }
+    }
+  }
+  const scale = size / Math.max(fur.width, fur.height)
+  const w = fur.width * scale,
+    h = fur.height * scale
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate((angle * Math.PI) / 180)
+  ctx.scale(flip ? -1 : 1, 1)
+  ctx.globalAlpha = opacity
+  if (!mask) {
+    ctx.save()
+    ctx.translate(0, h * 0.455)
+    ctx.scale(w * 0.66, h * 0.105)
+    const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+    shade.addColorStop(0, '#29191398')
+    shade.addColorStop(1, '#29191300')
+    ctx.fillStyle = shade
+    ctx.fillRect(-1, -1, 2, 2)
+    ctx.restore()
+  }
+  ctx.drawImage(fur, -w / 2, -h / 2, w, h)
+  if (mask === 'bubble') {
+    const r = size * 0.61
+    const water = ctx.createRadialGradient(0, 0, 0, 0, 0, r)
+    water.addColorStop(0, '#08bda305')
+    water.addColorStop(0.86, '#77dccc35')
+    water.addColorStop(0.97, '#138d9077')
+    water.addColorStop(1, '#d6fffbd9')
+    ctx.fillStyle = water
+    ctx.beginPath()
+    ctx.arc(0, 0, r, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(0, 0, r * 0.89, 3.88, 4.54)
+    ctx.lineWidth = size * 0.045
+    ctx.lineCap = 'round'
+    ctx.strokeStyle = '#ffffdda9'
+    ctx.stroke()
+  }
+  ctx.restore()
+}
 export function paint(art, image, spots) {
   const scale = 2
   art.width = 720 * scale
@@ -257,19 +337,11 @@ export function paint(art, image, spots) {
   ctx.drawImage(image, 0, 0, 720, 1280)
   spots.forEach((spot, i) => {
     const [x, y, size, , medium] = spot
+    if (medium === 'fur') return animal(ctx, spot)
     const d = (size * 384) / 280
     ctx.save()
     const blur = { mist: 0.009, light: 0.009, shade: 0.009, stone: 0.005 }[medium]
     if (blur) ctx.filter = 'blur(' + Math.max(0.45, blur * size * scale) + 'px)'
-    if (medium === 'ink' && x === 390 && y === 885) {
-      ctx.beginPath()
-      ctx.moveTo(360, 850)
-      ctx.lineTo(420, 850)
-      ctx.lineTo(420, 895)
-      ctx.lineTo(360, 901)
-      ctx.closePath()
-      ctx.clip()
-    }
     ctx.drawImage(trace(spot, i), x - d / 2, y - d / 2, d, d)
     ctx.restore()
   })

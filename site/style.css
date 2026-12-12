@@ -382,3 +382,67 @@ dialog {
     font-size: 10px;
   }
 }
+#direction {
+  position: absolute;
+  pointer-events: none;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #fff9e3;
+  color: #745129;
+  box-shadow:
+    0 1px 9px #281d0c55,
+    0 0 0 1px #8558297a;
+  padding: 4px;
+}
+#direction svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+  stroke-width: 2.6;
+}
+#ring {
+  border-width: 2px;
+  box-shadow:
+    0 0 0 1.5px #81572ccc,
+    0 0 18px #fff0c899,
+    inset 0 0 18px #fff0c888;
+}
+#bag {
+  width: 37px;
+  height: 37px;
+  color: #714a31;
+  transform-origin: 50% 88%;
+}
+.flight {
+  position: fixed;
+  z-index: 2;
+  width: 75px;
+  height: 75px;
+  margin: -37.5px;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 4px #55341359) drop-shadow(0 0 7px #fff6daca);
+}
+#mini,
+#chart {
+  display: block;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #564e3a42;
+  width: 24px;
+  height: auto;
+}
+#chart {
+  margin: auto;
+  width: min(26dvh, 86%);
+  cursor: crosshair;
+}
+@media (max-width: 360px) {
+  footer button {
+    gap: 4px;
+    padding: 3px;
+  }
+  #bag {
+    width: 31px;
+    height: 31px;
+  }
+}

@@ -9,6 +9,7 @@ const files = [
   'paint.js',
   'worlds.js',
   'camera.js',
+  'explore.js',
   'audio.js',
   'names.js',
   'fonts/cormorant-garamond.woff2',
@@ -18,6 +19,7 @@ const files = [
   'small.png',
   'apple.png',
   ...range(32).map((i) => 'cats/' + i + '.webp'),
+  ...range(16).map((i) => 'fur/' + i + '.webp'),
   ...range(12).map((i) => 'art/' + (i + 1) + '.webp'),
 ]
 self.addEventListener('install', (event) => {

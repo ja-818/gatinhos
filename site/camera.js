@@ -1,6 +1,6 @@
 // Keep the point under the fingers fixed as the distance between them changes.
-export function camera(view, scene, onTap) {
-  let x, y, z, min, w, h, last, drag, start, tween
+export function camera(view, scene, onTap, onMove) {
+  let x, y, z, min, startZoom, w, h, last, drag, start, tween
   const points = new Map()
   const clamp = (a, b, c) => Math.max(b, Math.min(a, c))
   const limit = (v, size) => (size > 0 ? size / 2 : clamp(v, size, 0))
@@ -9,15 +9,19 @@ export function camera(view, scene, onTap) {
     x = limit(left, w - 720 * z)
     y = limit(top, h - 1280 * z)
     scene.style.transform = `translate3d(${x}px,${y}px,0) scale(${z})`
+    onMove({ x, y, z, w, h, startZoom })
   }
-  function reset() {
+  let center = [360, 640]
+  function reset(origin = center) {
+    center = origin
     cancelAnimationFrame(tween)
     w = view.clientWidth
     h = view.clientHeight
-    min = Math.min(Math.max(w / 720, h / 1280), 1.4 * Math.min(w / 720, h / 1280))
-    draw((w - 720 * min) / 2, (h - 1280 * min) / 2, min)
+    min = Math.min(w / 720, h / 1280)
+    startZoom = Math.min(Math.max(w / 720, h / 1280) * 1.6, min * 5)
+    draw(w / 2 - center[0] * startZoom, h / 2 - center[1] * startZoom, startZoom)
   }
-  new ResizeObserver(reset).observe(view)
+  new ResizeObserver(() => reset()).observe(view)
   const local = (e) => {
     const rect = view.getBoundingClientRect()
     return [e.clientX - rect.left, e.clientY - rect.top]
@@ -27,7 +31,7 @@ export function camera(view, scene, onTap) {
     return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(a[0] - b[0], a[1] - b[1]) || 1]
   }
   function move(a, b, scale, u = a, v = b) {
-    const next = clamp(scale, min, min * 6)
+    const next = clamp(scale, min, Math.max(min * 7, startZoom * 2.5))
     draw(a - ((u - x) * next) / z, b - ((v - y) * next) / z, next)
   }
   view.onpointerdown = (e) => {
@@ -53,7 +57,7 @@ export function camera(view, scene, onTap) {
     if (points.size) last = gesture()
     else if (!drag && e.type === 'pointerup') {
       const [a, b] = local(e)
-      if (!onTap((a - x) / z, (b - y) / z, z, e.clientX, e.clientY)) {
+      if (!onTap((a - x) / z, (b - y) / z, z)) {
         const now = performance.now()
         if (previous && now - previous.time < 320 && Math.hypot(previous.a - a, previous.b - b) < 28) {
           move(a, b, z > min * 2 ? min : z * 2.5)
@@ -69,12 +73,11 @@ export function camera(view, scene, onTap) {
     const [a, b] = local(e)
     move(a, b, z * Math.exp(-e.deltaY * 0.002))
   }
-  function focus(a, b) {
+  function focus(a, b, end = min * 3.6) {
     cancelAnimationFrame(tween)
     const tx = x,
       ty = y,
       tz = z,
-      end = min * 3.6,
       then = performance.now()
     function frame(now) {
       const t = 1 - Math.pow(1 - clamp((now - then) / 500, 0, 1), 3)
@@ -83,5 +86,11 @@ export function camera(view, scene, onTap) {
     }
     tween = requestAnimationFrame(frame)
   }
-  return { reset, focus }
+  return {
+    reset,
+    focus,
+    stop: () => cancelAnimationFrame(tween),
+    visit: (a, b) => focus(a, b, Math.max(z, startZoom)),
+    fit: () => focus(360, 640, min),
+  }
 }

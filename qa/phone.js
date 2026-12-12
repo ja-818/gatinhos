@@ -51,7 +51,11 @@ try {
     const x = 195 - dx / 2,
       y = 407 - dy / 2
     await touch('Start', [[x, y]])
-    await touch('Move', [[x + dx, y + dy]])
+    for (let step = 1; step <= 10; step++) {
+      await touch('Move', [[x + (dx * step) / 10, y + (dy * step) / 10]])
+      await page.waitForTimeout(20)
+    }
+    await page.waitForTimeout(140)
     await touch('End')
   }
   const box = (sel) => page.locator(sel).boundingBox()
@@ -77,12 +81,50 @@ try {
   await page.reload()
   await ready()
   assert.equal((await read()).sound, false)
+  const initial = await box('#scene')
+  assert(initial.width > 390 * 1.45 && initial.height > (await box('main')).height * 1.45)
+  const visited = (await read()).seen[0].length
+  assert(visited > 0 && visited < 18 * 32)
+  await drag(80, 110)
+  await wait(480)
+  const panned = await box('#scene')
+  assert(Math.abs(panned.x - initial.x - 80) < 1 && Math.abs(panned.y - initial.y - 110) < 1)
+  assert((await read()).seen[0].length > visited)
+  await page.tap('#overview')
+  const chart = await box('#chart')
+  await screen('overview')
+  await page.touchscreen.tap(chart.x + chart.width - 10, chart.y + chart.height - 10)
+  await wait(640)
+  const afterMap = await box('#scene')
+  assert(afterMap.x < initial.x && afterMap.y < initial.y)
+  for (let i = 0; i < 20; i++) {
+    await page.tap('#hint')
+    if (await page.isVisible('#direction')) break
+  }
+  await wait(600)
+  assert(await page.isVisible('#direction'))
+  assert.deepEqual(await box('#scene'), afterMap)
+  await screen('direction')
+  await page.tap('#overview')
+  await page.tap('#fit')
+  await wait(640)
+  assert(await page.isVisible('#ring'))
+  assert(!(await page.isVisible('#direction')))
+  const coverage = (await read()).seen[0].length
+  await page.reload()
+  await ready()
+  assert((await read()).seen[0].length >= coverage)
   await page.tap('#hint')
   await wait(680)
+  assert.deepEqual(await box('#scene'), initial)
   const halo = await box('.halo')
-  assert(halo.width > 70)
+  assert(halo.width >= 47)
+  await screen('hint')
   await page.touchscreen.tap(halo.x + halo.width / 2, halo.y + halo.height / 2)
   assert.equal(await score(), 1)
+  assert(await page.isHidden('#ring'))
+  assert(await page.isVisible('.flight'))
+  await page.waitForSelector('.flight', { state: 'detached' })
   assert.equal(await page.evaluate(() => window.notes.length), 0)
   await page.reload()
   await ready()
@@ -136,6 +178,10 @@ try {
     }
     await ready()
     assert.equal(await page.locator('h1').textContent(), title)
+    await screen('start' + (n + 1))
+    await page.tap('#overview')
+    await page.tap('#fit')
+    await wait(640)
     await screen('world' + (n + 1))
     const scene = await box('#scene')
     const main = await box('main')
@@ -147,9 +193,25 @@ try {
       assert.equal(await score(), i + 1)
       assert.equal((await read()).found[n].at(-1), i)
       if (n === 0 && i === 0) {
-        await wait(650)
+        await wait(600)
         assert(await page.evaluate(() => window.peak > 0.01))
+        assert(await page.isVisible('.flight'))
         await screen('found')
+        await page.waitForSelector('.flight', { state: 'detached' })
+      }
+      if (n === 0 && i === 1) {
+        const frame = await page.evaluate(() => {
+          const flight = document.querySelector('.flight')
+          const a = flight.getAnimations()[0]
+          a.pause()
+          a.currentTime = 1140
+          return [flight, document.querySelector('#bag')].map((el) => {
+            const r = el.getBoundingClientRect()
+            return [r.left + r.width / 2, r.top + r.height / 2]
+          })
+        })
+        assert(Math.hypot(frame[0][0] - frame[1][0], frame[0][1] - frame[1][1]) < 5)
+        await page.evaluate(() => document.querySelector('.flight').getAnimations()[0].play())
       }
     }
     await page.waitForSelector('#collection')

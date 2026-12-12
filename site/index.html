@@ -33,15 +33,23 @@
           <canvas id="art"></canvas>
           <div id="marks"></div>
         </div>
+        <div id="ring" class="halo" hidden></div>
+        <div id="direction" hidden>
+          <svg viewBox="0 0 32 32"><path d="M6 16H25M17 8L25 16L17 24"/></svg>
+        </div>
         <div id="message" role="status"></div>
       </main>
       <footer>
-        <button id="count" aria-label="Progresso">
-          <svg viewBox="0 0 26 26">
-            <path d="M4 12 4 4Q4 3 5 4L10 8Q13 7 16 8L21 4Q22 3 22 4L22 12C26 26 0 26 4 12Z" />
-            <path d="M7 14q1.3 2 3 0m6 0q1.3 2 3 0M12 17h2" /></svg
+        <button id="count" aria-label="Bolsa de gatos e progresso">
+          <svg id="bag" viewBox="0 0 40 40">
+            <path d="M12 14V11C12 1 28 1 28 11V14" stroke-width="2.8"/>
+            <path d="M6 15Q6 12 9 12H31Q34 12 34 15L36 32Q36 36 32 36H8Q4 36 4 32Z" fill="#b67846"/>
+            <path d="M6 15Q6 12 9 12H31Q34 12 34 15V21Q20 30 6 21Z" fill="#e5ab67"/>
+            <rect x="17" y="21" width="6" height="8" rx="2" fill="#ffdf94"/>
+            <path d="M9 28V32H13M27 32H31V28" stroke="#e8b379"/></svg
           ><span id="number"></span>
         </button>
+        <button id="overview" aria-label="Mapa da exploração"><canvas id="mini" width="90" height="160"></canvas></button>
         <button id="hint">
           <svg viewBox="0 0 26 26">
             <path d="M12 3C11 11 10 12 3 13C10 14 11 15 12 23C13 15 14 14 21 13C14 12 13 11 12 3Z" />
