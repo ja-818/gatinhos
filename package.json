@@ -1,0 +1,12 @@
+{
+  "name": "miaulua",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "play": "node qa/phone.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}

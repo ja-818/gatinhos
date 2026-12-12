@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <meta name="theme-color" content="#241638" />
+    <meta
+      name="description"
+      content="Procure 240 gatinhos em 12 mundos mágicos. Um jogo de esconde-esconde ilustrado."
+    />
+    <title>Miaulua · Cadê os gatinhos?</title>
+    <link rel="manifest" href="game.webmanifest" />
+    <link rel="apple-touch-icon" href="apple.png" />
+    <link rel="icon" href="small.png" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="preload" href="fonts/baloo-2.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body>
+    <div id="game">
+      <header>
+        <button id="map" class="round" aria-label="Mundos" data-icon="map"></button>
+        <div>
+          <div class="eyebrow"><i></i><span id="level"></span><i></i></div>
+          <h1></h1>
+        </div>
+        <button id="sound" class="round" aria-label="Som" data-icon="sound"></button>
+        <div id="streak"></div>
+      </header>
+      <main aria-label="Encontre os 20 gatinhos">
+        <div id="scene">
+          <img id="art" alt="" />
+          <div id="cats"></div>
+        </div>
+        <div id="magic" aria-hidden="true"></div>
+        <div id="toast" role="status"></div>
+        <div id="combo"></div>
+      </main>
+      <footer>
+        <button id="tray" aria-label="Progresso e estrelas">
+          <div id="portrait"><img src="cats/0.webp" alt="" /></div>
+          <div class="stats">
+            <div class="score"><b id="count">0</b><small>/20</small></div>
+            <div id="meter"><div></div></div>
+          </div>
+        </button>
+        <button id="hint"><span class="round" data-icon="hint"></span>Dica</button>
+        <button id="album"><span class="round" data-icon="album"></span>Álbum</button>
+      </footer>
+    </div>
+    <dialog aria-labelledby="modalTitle">
+      <div id="panel"></div>
+      <button class="round" id="close" data-icon="close" aria-label="Fechar"></button>
+    </dialog>
+    <script type="module" src="game.js"></script>
+  </body>
+</html>
