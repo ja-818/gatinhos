@@ -6,16 +6,16 @@ export function camera(view, scene, onTap) {
   const limit = (v, size) => (size > 0 ? size / 2 : clamp(v, size, 0))
   function draw(left, top, scale) {
     z = scale
-    x = limit(left, w - 800 * z)
-    y = limit(top, h - 1200 * z)
+    x = limit(left, w - 720 * z)
+    y = limit(top, h - 1280 * z)
     scene.style.transform = `translate3d(${x}px,${y}px,0) scale(${z})`
   }
   function reset() {
     cancelAnimationFrame(tween)
     w = view.clientWidth
     h = view.clientHeight
-    min = Math.min(Math.max(w / 800, h / 1200), 1.33 * Math.min(w / 800, h / 1200))
-    draw((w - 800 * min) / 2, (h - 1200 * min) / 2, min)
+    min = Math.min(Math.max(w / 720, h / 1280), 1.4 * Math.min(w / 720, h / 1280))
+    draw((w - 720 * min) / 2, (h - 1280 * min) / 2, min)
   }
   new ResizeObserver(reset).observe(view)
   const local = (e) => {
@@ -74,7 +74,7 @@ export function camera(view, scene, onTap) {
     const tx = x,
       ty = y,
       tz = z,
-      end = min * 3,
+      end = min * 3.6,
       then = performance.now()
     function frame(now) {
       const t = 1 - Math.pow(1 - clamp((now - then) / 500, 0, 1), 3)

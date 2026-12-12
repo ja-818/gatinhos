@@ -40,7 +40,7 @@ try {
       return start.apply(this, args)
     }
   })
-  const url = process.env.URL || 'http://127.0.0.1:4831/'
+  const url = process.env.URL || 'http://127.0.0.1:4832/'
   const client = await page.context().newCDPSession(page)
   const touch = (type, coords = []) =>
     client.send('Input.dispatchTouchEvent', {
@@ -57,32 +57,55 @@ try {
   const box = (sel) => page.locator(sel).boundingBox()
   const wait = (ms) => page.waitForTimeout(ms)
   const screen = (name) => page.screenshot({ path: 'shots/' + name + '.jpg', quality: 95 })
-  const score = async () => Number(await page.locator('#count').textContent())
-  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('miaulua-1')))
-  const ready = () =>
-    page.evaluate(async () => {
-      await document.fonts.ready
-      await Promise.all(Array.from(document.images, (i) => i.decode()))
-    })
-  await page.goto(url, { waitUntil: 'domcontentloaded' })
+  const score = async () => parseInt(await page.locator('#number').textContent())
+  const key = 'miaulua-paisagens-1'
+  const read = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key)
+  const ready = async () => {
+    await page.waitForSelector('#hint:enabled')
+    await page.evaluate(() => document.fonts.ready)
+    await wait(400)
+  }
+  await page.goto(url)
   await ready()
-  await screen('intro')
-  await page.tap('#sound')
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'miaulua-1',
+      JSON.stringify({ muted: true, progress: { 0: { found: [1, 2] }, 2: { stars: 2, found: [] } } }),
+    ),
+  )
+  await page.evaluate((k) => localStorage.removeItem(k), key)
+  await page.reload()
+  await ready()
+  assert.equal((await read()).sound, false)
   await page.tap('#hint')
-  await wait(670)
-  assert.ok(await page.isDisabled('#hint'))
-  const first = await box('.halo')
-  await page.touchscreen.tap(first.x + first.width / 2, first.y + first.height / 2)
+  await wait(680)
+  const halo = await box('.halo')
+  assert(halo.width > 70)
+  await page.touchscreen.tap(halo.x + halo.width / 2, halo.y + halo.height / 2)
   assert.equal(await score(), 1)
   assert.equal(await page.evaluate(() => window.notes.length), 0)
   await page.reload()
   await ready()
   assert.equal(await score(), 1)
-  assert.equal(await page.locator('#sound').getAttribute('aria-pressed'), 'false')
+  await page.tap('#album')
+  await page.tap('#change')
+  assert.equal(await page.locator('.past').count(), 2)
+  await page.tap('#forward')
+  await page.tap('#forward')
+  assert.equal(await page.locator('.past').count(), 20)
+  await page.tap('#close')
   await page.tap('#sound')
+  assert.equal(await page.locator('#bed').getAttribute('aria-pressed'), 'false')
+  await page.tap('#bed')
+  await wait(900)
+  assert(await page.evaluate(() => window.peak > 0.0001))
+  await page.tap('#close')
   await page.tap('#map')
-  await page.tap('[data-world="0"]')
+  await page.tap('[data-i="11"]')
   await ready()
+  await page.tap('#sound')
+  await page.tap('#bed')
+  await page.tap('#close')
   const base = await box('#scene')
   await touch('Start', [
     [150, 400],
@@ -95,84 +118,72 @@ try {
     ])
   await touch('End')
   const zoomed = await box('#scene')
-  assert.ok(zoomed.width > base.width * 3)
+  assert(zoomed.width > base.width * 3)
   await drag(130, 200)
   const moved = await box('#scene')
-  assert.ok(Math.abs(moved.x - zoomed.x - 130) < 1 && Math.abs(moved.y - zoomed.y - 200) < 1)
-  console.log('Mute, hint, reload, zoom, pan OK', base.width, zoomed.width)
+  assert(Math.abs(moved.x - zoomed.x - 130) < 1 && Math.abs(moved.y - zoomed.y - 200) < 1)
   await screen('zoom')
-  await page.evaluate(() => localStorage.removeItem('miaulua-1'))
+  console.log('Archive, save, hint, mute, ambience, pinch and drag passed')
+  await page.evaluate((k) => {
+    localStorage.removeItem(k)
+    localStorage.removeItem('miaulua-1')
+  }, key)
   await page.reload()
-  for (const [w, [name, data]] of worlds.entries()) {
+  for (const [n, { title, spots }] of worlds.entries()) {
+    if (n) {
+      await page.tap('#next')
+      await page.tap('[data-i="' + n + '"]')
+    }
     await ready()
-    assert.equal(await page.locator('h1').textContent(), name)
-    await screen('world' + (w + 1))
-    for (let i = 0; i < data.length; i++) {
-      const kitten = page.locator('.kitty').nth(i)
-      assert.ok(await kitten.isVisible())
-      let x, y
-      for (let tries = 0; tries < 4; tries++) {
-        const b = await kitten.boundingBox()
-        assert.ok(b.width > 5 && b.height > 4)
-        x = b.x + b.width / 2
-        y = b.y + b.height * 0.45
-        if (x > 4 && x < 386 && y > 70 && y < 752) break
-        await drag(x < 195 ? 200 : -200, 0)
-      }
-      assert.ok(x > 0 && x < 390 && y > 66 && y < 757, [w, i, x, y].join(','))
-      const before = await score()
-      await page.touchscreen.tap(x, y)
-      assert.equal(await score(), before + 1, 'miss ' + [w, i, x, y])
-      assert.ok(await kitten.isHidden())
-      if (w === 0 && before === 0) {
-        await wait(800)
-        assert.ok(await page.evaluate(() => window.peak > 0.01))
-        assert.ok(
-          (await page.locator('#portrait img').getAttribute('src')).endsWith(
-            'cats/' + data[i][3] + '.webp',
-          ),
-        )
+    assert.equal(await page.locator('h1').textContent(), title)
+    await screen('world' + (n + 1))
+    const scene = await box('#scene')
+    const main = await box('main')
+    for (const [i, [x, y]] of spots.entries()) {
+      const cx = scene.x + (scene.width * x) / 720,
+        cy = scene.y + (scene.height * y) / 1280
+      assert(cx > 0 && cx < 390 && cy > main.y && cy < main.y + main.height)
+      await page.touchscreen.tap(cx, cy)
+      assert.equal(await score(), i + 1)
+      assert.equal((await read()).found[n].at(-1), i)
+      if (n === 0 && i === 0) {
+        await wait(650)
+        assert(await page.evaluate(() => window.peak > 0.01))
         await screen('found')
       }
     }
-    await page.waitForSelector('.win')
-    const state = await read()
-    assert.equal(state.progress[w].stars, 3)
-    console.log(name, await score(), 'audio events', await page.evaluate(() => window.notes.length))
-    if (!w || w === 11) {
-      await wait(1000)
-      await screen('won' + w)
-    }
-    await page.tap('#continue')
+    await page.waitForSelector('#collection')
+    assert((await read()).complete[n])
+    console.log(title, await score(), 'meows', await page.evaluate(() => window.notes.length))
   }
   assert.equal(await page.evaluate(() => window.notes.length), 240)
-  await wait(400)
+  await screen('complete')
+  await page.tap('#collection')
+  assert.equal(await page.locator('.gallery canvas').count(), 20)
   await screen('album')
-  assert.equal(await page.locator('[data-cat]').count(), 20)
-  await page.tap('#go')
+  await page.tap('#prev')
+  await page.tap('[data-id="3"]')
+  await ready()
+  await wait(650)
+  assert.equal((await read()).page, 10)
+  assert((await box('#scene')).width > 1000)
+  await page.tap('#count')
   await page.tap('#again')
+  await ready()
   assert.equal(await score(), 0)
   await page.tap('#album')
-  assert.equal(await page.locator('[data-cat]').count(), 20)
+  assert.equal(await page.locator('.gallery canvas').count(), 20)
   await page.tap('#close')
   await page.evaluate(async () => await navigator.serviceWorker.ready)
-  console.log(
-    'Precached',
-    await page.evaluate(
-      async () =>
-        (await (await caches.open((await caches.keys()).find((k) => k.startsWith('miaulua-')))).keys())
-          .length,
-    ),
-  )
   await page.context().setOffline(true)
   await page.reload()
   await ready()
   await page.tap('#map')
-  await page.tap('[data-world="4"]')
+  await page.tap('[data-i="7"]')
   await ready()
   assert.equal(await score(), 20)
   assert.deepEqual(errors, [])
-  console.log('Replay, collection and offline OK')
+  console.log('All 240 kittens, collection, replay and offline play passed')
 } finally {
   await browser.close()
 }

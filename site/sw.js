@@ -5,25 +5,27 @@ const files = [
   'index.html',
   'game.js',
   'style.css',
-  'icons.js',
+  'archive.js',
+  'paint.js',
   'worlds.js',
   'camera.js',
   'audio.js',
   'names.js',
-  'fonts/baloo-2.woff2',
-  'fonts/nunito.woff2',
+  'fonts/cormorant-garamond.woff2',
+  'fonts/dm-sans.woff2',
   'game.webmanifest',
   'icon.png',
   'small.png',
   'apple.png',
   ...range(32).map((i) => 'cats/' + i + '.webp'),
-  ...range(12).flatMap((i) => ['art/' + (i + 1) + '.webp', 'thumb/' + (i + 1) + '.webp']),
+  ...range(12).map((i) => 'art/' + (i + 1) + '.webp'),
 ]
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(version)
-      .then((cache) => cache.addAll(files.map((f) => new Request(f, { cache: 'reload' })))),
+      .then((cache) => cache.addAll(files.map((f) => new Request(f, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
   )
 })
 self.addEventListener('activate', (event) => {
@@ -41,8 +43,7 @@ self.addEventListener('fetch', (event) => {
     caches
       .open(version)
       .then(
-        async (cache) =>
-          (await cache.match(event.request, { ignoreSearch: true })) || fetch(event.request),
+        async (cache) => (await cache.match(event.request, { ignoreSearch: true })) || fetch(event.request),
       ),
   )
 })

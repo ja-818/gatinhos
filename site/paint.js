@@ -1,6 +1,26 @@
 // Ink contours in local coordinates. The game renders them in the material of the
 // hiding place, down to horizontal breaks in reflections and grain in the washes.
 const contours = {
+  curl: [
+    'M16 67C3 52 9 22 29 20L29 3 46 16 52 16 66 6 66 22C96 23 97 61 81 74C60 93 27 87 16 67Z',
+    'M16 66C38 92 87 74 76 41C71 27 61 33 63 45C69 63 33 65 34 42 M34 30L39 40Q62 53 65 35M39 30l5 4M52 34l6-2 M46 37l2 1',
+    'M14 27L22 33 16 23 29 33 22 18Z M53 82L55 74 61 81 63 70 70 76 70 82Z',
+  ],
+  watch: [
+    'M22 8Q22 6 39 19L53 19 69 7 70 30Q76 43 60 51Q62 61 72 69Q87 90 68 95L20 95Q12 94 18 87C24 80 21 66 33 50Q18 41 22 27Z M62 92Q83 91 89 74Q97 43 76 41C64 36 80 27 91 44Q109 75 76 94Z',
+    'M24 29L31 32M68 26L60 30M35 52Q50 58 60 51 M40 70Q35 83 42 92',
+    'M29 53L41 62 27 61 41 72 26 70Z M54 55L59 65 53 75 70 68 65 53Z',
+  ],
+  reach: [
+    'M17 89L29 83Q13 65 37 45L40 33 30 13 43 18 56 14 66 2 69 23 79 6Q86 1 85 14L70 44 63 59 69 82 78 88Q82 94 61 94L46 70 44 88 37 95 14 94C3 94 0 69 10 65Q18 65 12 71Q8 84 17 89Z',
+    'M42 34Q53 42 65 28 M56 26l4-3 M43 68Q31 65 27 76 M61 55L67 42',
+    'M38 44L48 49 36 51 43 58 28 55Z',
+  ],
+  wash: [
+    'M12 78Q4 45 36 36L41 12 54 26 64 27 78 19 75 37 69 51 80 42 85 27C89 20 94 28 89 42L74 67 78 81 84 88 58 88Q32 100 15 86Q0 77 8 59Z',
+    'M36 35Q39 55 59 57L72 48 M52 47l4 4 M46 40l5 3 M61 44l6-2M19 79C20 60 40 57 48 77L60 85 M16 82Q24 87 56 82',
+    'M11 58L22 58 14 51 28 54 20 45 38 51 30 36Q14 43 11 58Z',
+  ],
   sit: [
     'M25 5 Q27 2 40 14 Q49 11 59 14 L72 3 Q75 2 73 24 Q81 40 65 49 Q66 56 76 68 Q85 82 72 91 C84 93 92 84 89 75 C87 69 94 70 95 79 Q98 98 70 98 L27 97 Q19 96 27 92 Q19 83 26 68 Q34 56 33 49 Q15 39 25 24 Z',
     'M35 32q4 4 8 0m12 0q4 4 8 0M48 38l2 1 2-1M36 58Q42 76 39 91M57 68Q54 86 57 91M27 92Q50 87 71 92',
@@ -88,8 +108,12 @@ function trace(spot, seed) {
   }
   const cloud = medium === 'mist'
   const water = medium === 'water'
-  const grain = medium === 'ink' || medium === 'stone'
-  const line = medium === 'line'
+  const thread = medium === 'thread',
+    etch = medium === 'etch',
+    gold = medium === 'gold',
+    foam = medium === 'foam'
+  const grain = thread || etch || medium === 'ink' || medium === 'stone'
+  const line = gold || medium === 'line'
   const light = medium === 'light'
   const shadow = medium === 'shade'
   const [shape, lines, stripes] = contours[form]
@@ -139,6 +163,45 @@ function trace(spot, seed) {
       )
       c.fill()
     }
+  }
+  if (foam) {
+    c.save()
+    c.globalCompositeOperation = 'destination-out'
+    c.globalAlpha = 0.72
+    for (let i = 0; i < 125; i++) {
+      c.beginPath()
+      c.arc(random() * 100, random() * 100, 1 + random() * 3, 0, Math.PI * 2)
+      c.fill()
+    }
+    c.restore()
+  }
+  if (thread || etch) {
+    c.save()
+    c.clip(path)
+    c.globalCompositeOperation = 'destination-out'
+    c.lineWidth = thread ? 1.9 : 1.1
+    c.globalAlpha = 0.63
+    if (thread) c.setLineDash([7, 2])
+    for (let j = -100; j < 200; j += thread ? 4 : 3) {
+      c.beginPath()
+      c.moveTo(j, 0)
+      c.lineTo(j - 50, 100)
+      c.stroke()
+    }
+    c.restore()
+  }
+  if (gold) {
+    c.save()
+    c.clip(path)
+    c.globalAlpha = 0.46
+    c.lineWidth = 1.5
+    for (let y = 0; y < 100; y += 7) {
+      c.beginPath()
+      c.moveTo(0, y)
+      c.quadraticCurveTo(50, y + 14, 100, y)
+      c.stroke()
+    }
+    c.restore()
   }
   if (!line) {
     c.save()

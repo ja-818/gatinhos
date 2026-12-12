@@ -1,30 +1,36 @@
 # Miaulua
 
-[Play in your browser](https://ja-818.github.io/gatinhos/)
+[Play Miaulua](https://ja-818.github.io/gatinhos/)
 
-A Brazilian Portuguese hidden-kitten game. Every world has 20 kittens. Drag to explore and pinch, double-tap or scroll to zoom. Tap the score for the star goals. The album keeps every kitten you collect, even on a replay.
+An untimed hidden-kitten game in Brazilian Portuguese. Explore twelve paintings in twelve different styles. Each has twenty cats hidden in its shadows, textures, reflections and ornaments.
 
-The game saves locally in the browser. Add it to your home screen and let the first download finish to play offline. Clearing site data also clears the collection.
+Drag to explore and pinch, double-tap or scroll to zoom. Use Dica for a gentle hint. Open the sound menu to switch on the ambience for each painting or mute the meows. Tap a portrait in Álbum to revisit its hiding place.
+
+The game saves locally in your browser. Earlier finds from the first edition appear in a separate album on the same device and browser. The new paintings start fresh. Replaying a painting keeps your collection. Add the game to your home screen and let the first download finish to play offline. Clearing site data also clears the collection.
 
 ## Development
 
-The game is a static site with no runtime dependencies. Serve the site directory over localhost or HTTPS. For example, from the repository root run
+This is a static site with no runtime dependencies. From the repository root run
+
 ```sh
-python3 -m http.server 4831 --bind 127.0.0.1 --directory site
+python3 -m http.server 4832 --bind 127.0.0.1 --directory site
 ```
-Use `/?dev` with a fresh browser context to skip service worker registration during development. The Pages workflow checks the world data and assigns each main commit a new cache version.
+
+Use a fresh browser context with `/?dev` to skip service worker registration. The Pages workflow checks world data and assigns each main commit a new cache version.
 
 ## Checks
 
-Use Node 22 or newer. `node --test` checks kitten counts, names, coordinates, separation and assets.
+Use Node 22 or newer. `node --test` checks the number of paintings, styles, sounds, names, coordinates, target separation and assets.
 
-For a full touch run, serve the game on port 4831 and run
+For a full mobile touch run, serve the game on port 4832 and run
+
 ```sh
 npm ci
 npm run play
 ```
-Set `CHROMIUM` for a browser outside /usr/bin/chromium or `URL` to test a deployment. Screenshots go in shots/. The test uses a fresh browser profile and checks touch gestures, Web Audio, 240 finds, completion, replay, saved state and offline play.
+
+Set `CHROMIUM` for a browser outside /usr/bin/chromium or `URL` to test a deployment. Screenshots go in shots/. The test uses a fresh browser profile and checks the previous collection, touch gestures, Web Audio, all 240 finds, completion, replay, saved state and offline play.
 
 ## Art and audio
 
-See [the art prompts and asset paths](ART.md). Meows and chimes are synthesized locally with Web Audio in site/audio.js. Baloo 2 and Nunito are bundled under the SIL Open Font License in site/fonts.
+See [the art prompts and asset paths](ART.md). The game draws cat contours with material effects in site/paint.js and crops the painted details for the album. Meows and soundscapes are synthesized locally with Web Audio in site/audio.js. Cormorant Garamond and DM Sans are bundled under the SIL Open Font License in site/fonts.

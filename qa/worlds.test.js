@@ -6,22 +6,23 @@ import { names } from '../site/names.js'
 
 test('12 worlds with 240 individually named kittens', () => {
   assert.equal(worlds.length, 12)
+  assert.equal(new Set(worlds.map((w) => w.style)).size, 12)
+  assert.equal(new Set(worlds.map((w) => w.sound)).size, 12)
   assert.equal(names.length, worlds.length)
   assert.equal(new Set(names.flat()).size, 240)
 })
-worlds.forEach(([title, data], i) => {
+worlds.forEach(({ title, spots: data }, i) => {
   test(title, () => {
-    for (const dir of ['art', 'thumb']) assert.ok(existsSync('site/' + dir + '/' + (i + 1) + '.webp'))
+    assert.ok(existsSync('site/art/' + (i + 1) + '.webp'))
     assert.equal(data.length, 20)
     assert.equal(names[i].length, 20)
-    assert.equal(new Set(data.map((k) => k[3])).size, 20)
-    for (const [j, [x, y, w, pose, angle = 0, cut = 0]] of data.entries()) {
-      assert.ok(existsSync('site/cats/' + pose + '.webp'))
-      assert.ok(w >= 15 && w <= 40)
-      assert.ok(x >= w / 2 && x <= 800 - w / 2 && y >= w * 1.2 && y <= 1200)
-      assert.ok(cut >= 0 && cut <= 0.25 && Math.abs(angle) <= 35)
+    for (const [j, [x, y, w, pose, medium, color, opacity]] of data.entries()) {
+      assert.match(color, /^#[0-9a-f]{6}$/)
+      assert.ok(w >= 14 && w <= 115)
+      assert.ok(x >= w / 2 && x <= 720 - w / 2 && y >= w / 2 && y <= 1280 - w / 2)
+      assert.ok(opacity >= 0.25 && opacity <= 1)
       for (const [a, b, size] of data.slice(0, j)) {
-        assert.ok(Math.hypot(x - a, y - b) > (w + size) * 0.6)
+        assert.ok(Math.hypot(x - a, y - b) > (w + size) * 0.55, [x, y, a, b].join(','))
       }
     }
   })
